@@ -1,0 +1,1753 @@
+# TypeScript program for ethers.js interaction
+_Exported on 18/09/2025 at 13:04:32 CEST from Cursor (1.5.11)_
+
+---
+
+**User**
+
+tengo este smart contract  * @title Storage
+ * @dev Store & retrieve value in a variable
+ * @custom:dev-run-script ./scripts/deploy_with_ethers.ts
+ */
+contract Storage {
+
+    uint256 number;
+
+    mapping(address => uint256) public _balances;
+
+
+
+    /**
+     * @dev Store value in variable
+     * @param num value to store
+     */
+    function store(uint256 num) public {
+        number = num ;
+    }
+
+    /**
+     * @dev Return value 
+     * @return value of 'number'
+     \
+     */
+   function _por2(uint256 valor) private pure returns (uint256) {
+        return valor * 2;
+    }
+     
+     function pagar() public payable {
+         _balances[msg.sender] += msg.value;
+     }
+     
+      function getBalance() public view returns (uint256) {
+        return _balances[msg.sender];
+    }
+
+    function retrieve() public view returns (uint256) {
+        return _por2(number);
+    }
+} y quiero hacer un programa typescript que use ethers. El contrato esta desplegado en http://localhost:8545 el contrato es 0x5FbDB2315678afecb367f032d93F642f64180aa3 la clave privada del address que desplego en contrato 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 el address es 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+
+---
+
+**Cursor**
+
+Te ayudo a crear un programa TypeScript que interactúe con tu smart contract usando ethers.js. Primero voy a explorar la estructura del proyecto y luego crear el código necesario.
+
+
+
+Veo que el directorio está vacío. Voy a crear un proyecto TypeScript completo con ethers.js para interactuar con tu smart contract. Primero crearemos la estructura del proyecto y luego el código de interacción.
+
+
+```json
+{
+  "name": "typescript-anvil-remix",
+  "version": "1.0.0",
+  "description": "TypeScript project to interact with Storage smart contract using ethers.js",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "test": "jest"
+  },
+  "keywords": ["ethereum", "smart-contracts", "ethers", "typescript"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ethers": "^6.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0",
+    "ts-node": "^10.9.0",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.8"
+  }
+}
+```
+
+```jsonc
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "lib": ["ES2020"],
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
+```
+
+Ahora voy a crear la interfaz TypeScript para tu contrato Storage:
+
+
+```typescript
+import { ethers } from 'ethers';
+
+// ABI del contrato Storage
+export const STORAGE_ABI = [
+  "function store(uint256 num) public",
+  "function retrieve() public view returns (uint256)",
+  "function pagar() public payable",
+  "function getBalance() public view returns (uint256)",
+  "function _balances(address) public view returns (uint256)"
+];
+
+// Dirección del contrato desplegado
+export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+// Configuración de la red local
+export const RPC_URL = "http://localhost:8545";
+
+export class StorageContract {
+  private contract: ethers.Contract;
+  private provider: ethers.JsonRpcProvider;
+  private wallet: ethers.Wallet;
+
+  constructor(privateKey: string) {
+    // Crear provider para la red local
+    this.provider = new ethers.JsonRpcProvider(RPC_URL);
+    
+    // Crear wallet con la clave privada
+    this.wallet = new ethers.Wallet(privateKey, this.provider);
+    
+    // Crear instancia del contrato
+    this.contract = new ethers.Contract(CONTRACT_ADDRESS, STORAGE_ABI, this.wallet);
+  }
+
+  /**
+   * Almacena un valor en el contrato
+   * @param num Valor a almacenar
+   */
+  async store(num: number): Promise<ethers.TransactionResponse> {
+    console.log(`Almacenando valor: ${num}`);
+    const tx = await this.contract.store(num);
+    console.log(`Transacción enviada: ${tx.hash}`);
+    await tx.wait();
+    console.log(`Transacción confirmada en bloque: ${tx.blockNumber}`);
+    return tx;
+  }
+
+  /**
+   * Recupera el valor almacenado (multiplicado por 2)
+   * @returns El valor almacenado multiplicado por 2
+   */
+  async retrieve(): Promise<number> {
+    console.log("Recuperando valor...");
+    const result = await this.contract.retrieve();
+    const value = Number(result);
+    console.log(`Valor recuperado: ${value}`);
+    return value;
+  }
+
+  /**
+   * Paga al contrato (envía ETH)
+   * @param amount Cantidad en ETH a enviar
+   */
+  async pagar(amount: string): Promise<ethers.TransactionResponse> {
+    console.log(`Pagando ${amount} ETH al contrato...`);
+    const tx = await this.contract.pagar({ value: ethers.parseEther(amount) });
+    console.log(`Transacción de pago enviada: ${tx.hash}`);
+    await tx.wait();
+    console.log(`Pago confirmado en bloque: ${tx.blockNumber}`);
+    return tx;
+  }
+
+  /**
+   * Obtiene el balance del usuario actual
+   * @returns Balance del usuario en wei
+   */
+  async getBalance(): Promise<bigint> {
+    console.log("Obteniendo balance del usuario...");
+    const balance = await this.contract.getBalance();
+    console.log(`Balance del usuario: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene el balance de una dirección específica
+   * @param address Dirección a consultar
+   * @returns Balance de la dirección en wei
+   */
+  async getBalanceOf(address: string): Promise<bigint> {
+    console.log(`Obteniendo balance de la dirección: ${address}`);
+    const balance = await this.contract._balances(address);
+    console.log(`Balance de ${address}: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene información del contrato y la cuenta
+   */
+  async getInfo(): Promise<void> {
+    console.log("\n=== INFORMACIÓN DEL CONTRATO ===");
+    console.log(`Dirección del contrato: ${CONTRACT_ADDRESS}`);
+    console.log(`Dirección de la cuenta: ${this.wallet.address}`);
+    console.log(`RPC URL: ${RPC_URL}`);
+    
+    const balance = await this.provider.getBalance(this.wallet.address);
+    console.log(`Balance de ETH de la cuenta: ${ethers.formatEther(balance)} ETH`);
+    
+    const contractBalance = await this.provider.getBalance(CONTRACT_ADDRESS);
+    console.log(`Balance de ETH del contrato: ${ethers.formatEther(contractBalance)} ETH`);
+  }
+}
+```
+
+Ahora voy a crear el script principal con ejemplos de uso:
+
+
+```typescript
+import { StorageContract } from './StorageContract';
+
+// Clave privada del address que desplegó el contrato
+const PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+
+async function main() {
+  try {
+    console.log("🚀 Iniciando interacción con el contrato Storage...\n");
+    
+    // Crear instancia del contrato
+    const storageContract = new StorageContract(PRIVATE_KEY);
+    
+    // Mostrar información inicial
+    await storageContract.getInfo();
+    
+    console.log("\n=== EJEMPLOS DE USO ===");
+    
+    // 1. Almacenar un valor
+    console.log("\n1. Almacenando valor 42...");
+    await storageContract.store(42);
+    
+    // 2. Recuperar el valor (debería ser 42 * 2 = 84)
+    console.log("\n2. Recuperando valor...");
+    const retrievedValue = await storageContract.retrieve();
+    console.log(`Valor recuperado: ${retrievedValue} (debería ser 84)`);
+    
+    // 3. Pagar al contrato
+    console.log("\n3. Pagando 0.1 ETH al contrato...");
+    await storageContract.pagar("0.1");
+    
+    // 4. Verificar balance del usuario
+    console.log("\n4. Verificando balance del usuario...");
+    await storageContract.getBalance();
+    
+    // 5. Almacenar otro valor
+    console.log("\n5. Almacenando valor 100...");
+    await storageContract.store(100);
+    
+    // 6. Recuperar el nuevo valor (debería ser 100 * 2 = 200)
+    console.log("\n6. Recuperando nuevo valor...");
+    const newRetrievedValue = await storageContract.retrieve();
+    console.log(`Nuevo valor recuperado: ${newRetrievedValue} (debería ser 200)`);
+    
+    // 7. Hacer otro pago
+    console.log("\n7. Pagando 0.05 ETH adicionales...");
+    await storageContract.pagar("0.05");
+    
+    // 8. Verificar balance final
+    console.log("\n8. Verificando balance final...");
+    await storageContract.getBalance();
+    
+    // 9. Mostrar información final
+    console.log("\n=== INFORMACIÓN FINAL ===");
+    await storageContract.getInfo();
+    
+    console.log("\n✅ Todas las operaciones completadas exitosamente!");
+    
+  } catch (error) {
+    console.error("❌ Error durante la ejecución:", error);
+    process.exit(1);
+  }
+}
+
+// Función para demostrar consultas de balance de diferentes direcciones
+async function demonstrateBalanceQueries() {
+  console.log("\n=== DEMOSTRACIÓN DE CONSULTAS DE BALANCE ===");
+  
+  const storageContract = new StorageContract(PRIVATE_KEY);
+  
+  // Consultar balance de la cuenta actual
+  await storageContract.getBalance();
+  
+  // Consultar balance de otra dirección (ejemplo)
+  const anotherAddress = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
+  await storageContract.getBalanceOf(anotherAddress);
+}
+
+// Ejecutar el programa principal
+if (require.main === module) {
+  main()
+    .then(() => {
+      console.log("\n🎉 Programa ejecutado exitosamente!");
+      process.exit(0);
+    })
+    .catch((error) => {
+      console.error("💥 Error fatal:", error);
+      process.exit(1);
+    });
+}
+
+export { main, demonstrateBalanceQueries };
+```
+
+Ahora voy a crear un archivo de configuración adicional y un README con instrucciones:
+
+
+```typescript
+// Configuración del proyecto
+export const CONFIG = {
+  // Información de la red local
+  RPC_URL: "http://localhost:8545",
+  CHAIN_ID: 31337, // Chain ID típico de Anvil/Hardhat local
+  
+  // Información del contrato
+  CONTRACT_ADDRESS: "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  
+  // Información de la cuenta
+  PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+  ACCOUNT_ADDRESS: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  
+  // Configuración de gas
+  GAS_LIMIT: 300000,
+  GAS_PRICE: "20000000000", // 20 gwei
+  
+  // Valores de ejemplo para testing
+  TEST_VALUES: {
+    STORE_VALUES: [42, 100, 255, 1000],
+    PAYMENT_AMOUNTS: ["0.01", "0.1", "0.5", "1.0"] // en ETH
+  }
+};
+
+// Función para validar la configuración
+export function validateConfig(): boolean {
+  try {
+    // Validar que la clave privada tenga el formato correcto
+    if (!CONFIG.PRIVATE_KEY.startsWith('0x') || CONFIG.PRIVATE_KEY.length !== 66) {
+      throw new Error('Clave privada inválida');
+    }
+    
+    // Validar que la dirección del contrato tenga el formato correcto
+    if (!CONFIG.CONTRACT_ADDRESS.startsWith('0x') || CONFIG.CONTRACT_ADDRESS.length !== 42) {
+      throw new Error('Dirección del contrato inválida');
+    }
+    
+    // Validar que la dirección de la cuenta tenga el formato correcto
+    if (!CONFIG.ACCOUNT_ADDRESS.startsWith('0x') || CONFIG.ACCOUNT_ADDRESS.length !== 42) {
+      throw new Error('Dirección de la cuenta inválida');
+    }
+    
+    return true;
+  } catch (error) {
+    console.error('Error en la configuración:', error);
+    return false;
+  }
+}
+```
+
+```typescript
+import { StorageContract } from './StorageContract';
+import { CONFIG } from './config';
+
+/**
+ * Ejemplos avanzados de uso del contrato Storage
+ */
+export class StorageExamples {
+  private contract: StorageContract;
+
+  constructor() {
+    this.contract = new StorageContract(CONFIG.PRIVATE_KEY);
+  }
+
+  /**
+   * Ejemplo 1: Flujo completo de almacenamiento y recuperación
+   */
+  async example1_StoreAndRetrieve(): Promise<void> {
+    console.log("\n=== EJEMPLO 1: Almacenamiento y Recuperación ===");
+    
+    const testValues = [10, 25, 50, 100];
+    
+    for (const value of testValues) {
+      console.log(`\nAlmacenando ${value}...`);
+      await this.contract.store(value);
+      
+      const retrieved = await this.contract.retrieve();
+      console.log(`Valor recuperado: ${retrieved} (esperado: ${value * 2})`);
+      
+      // Verificar que el resultado es correcto
+      if (retrieved === value * 2) {
+        console.log("✅ Resultado correcto!");
+      } else {
+        console.log("❌ Resultado incorrecto!");
+      }
+    }
+  }
+
+  /**
+   * Ejemplo 2: Múltiples pagos y verificación de balances
+   */
+  async example2_MultiplePayments(): Promise<void> {
+    console.log("\n=== EJEMPLO 2: Múltiples Pagos ===");
+    
+    const payments = ["0.01", "0.05", "0.1", "0.2"];
+    let totalPaid = 0;
+    
+    for (const amount of payments) {
+      console.log(`\nPagando ${amount} ETH...`);
+      await this.contract.pagar(amount);
+      
+      const balance = await this.contract.getBalance();
+      totalPaid += parseFloat(amount);
+      
+      console.log(`Balance actual: ${balance.toString()} wei`);
+      console.log(`Total pagado: ${totalPaid} ETH`);
+    }
+  }
+
+  /**
+   * Ejemplo 3: Monitoreo de transacciones
+   */
+  async example3_TransactionMonitoring(): Promise<void> {
+    console.log("\n=== EJEMPLO 3: Monitoreo de Transacciones ===");
+    
+    console.log("Enviando transacción de almacenamiento...");
+    const storeTx = await this.contract.store(999);
+    
+    console.log(`Hash de transacción: ${storeTx.hash}`);
+    console.log(`Gas usado: ${storeTx.gasLimit?.toString()}`);
+    console.log(`Gas price: ${storeTx.gasPrice?.toString()}`);
+    
+    // Esperar confirmación
+    const receipt = await storeTx.wait();
+    console.log(`Confirmado en bloque: ${receipt?.blockNumber}`);
+    console.log(`Gas realmente usado: ${receipt?.gasUsed?.toString()}`);
+  }
+
+  /**
+   * Ejemplo 4: Manejo de errores
+   */
+  async example4_ErrorHandling(): Promise<void> {
+    console.log("\n=== EJEMPLO 4: Manejo de Errores ===");
+    
+    try {
+      // Intentar una operación que podría fallar
+      console.log("Intentando operación normal...");
+      await this.contract.store(123);
+      console.log("✅ Operación exitosa");
+    } catch (error) {
+      console.log("❌ Error capturado:", error);
+    }
+  }
+
+  /**
+   * Ejemplo 5: Consultas de balance de múltiples direcciones
+   */
+  async example5_BalanceQueries(): Promise<void> {
+    console.log("\n=== EJEMPLO 5: Consultas de Balance ===");
+    
+    // Direcciones de ejemplo (cuentas de Anvil por defecto)
+    const addresses = [
+      "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", // Cuenta 0
+      "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", // Cuenta 1
+      "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", // Cuenta 2
+    ];
+    
+    for (const address of addresses) {
+      try {
+        const balance = await this.contract.getBalanceOf(address);
+        console.log(`Balance de ${address}: ${balance.toString()} wei`);
+      } catch (error) {
+        console.log(`Error consultando balance de ${address}:`, error);
+      }
+    }
+  }
+
+  /**
+   * Ejecutar todos los ejemplos
+   */
+  async runAllExamples(): Promise<void> {
+    console.log("🚀 Ejecutando todos los ejemplos...\n");
+    
+    try {
+      await this.example1_StoreAndRetrieve();
+      await this.example2_MultiplePayments();
+      await this.example3_TransactionMonitoring();
+      await this.example4_ErrorHandling();
+      await this.example5_BalanceQueries();
+      
+      console.log("\n✅ Todos los ejemplos completados exitosamente!");
+    } catch (error) {
+      console.error("❌ Error ejecutando ejemplos:", error);
+    }
+  }
+}
+
+// Función para ejecutar ejemplos individuales
+export async function runExample(exampleNumber: number): Promise<void> {
+  const examples = new StorageExamples();
+  
+  switch (exampleNumber) {
+    case 1:
+      await examples.example1_StoreAndRetrieve();
+      break;
+    case 2:
+      await examples.example2_MultiplePayments();
+      break;
+    case 3:
+      await examples.example3_TransactionMonitoring();
+      break;
+    case 4:
+      await examples.example4_ErrorHandling();
+      break;
+    case 5:
+      await examples.example5_BalanceQueries();
+      break;
+    default:
+      console.log("Número de ejemplo inválido. Use 1-5.");
+  }
+}
+```
+
+```markdown
+# TypeScript Anvil Remix - Storage Contract
+
+Este proyecto demuestra cómo interactuar con un smart contract desplegado en una red local usando TypeScript y ethers.js.
+
+## 📋 Descripción
+
+El contrato `Storage` permite:
+- Almacenar un valor numérico
+- Recuperar el valor almacenado (multiplicado por 2)
+- Realizar pagos al contrato
+- Consultar balances de usuarios
+
+## 🚀 Configuración
+
+### Prerrequisitos
+
+- Node.js (versión 16 o superior)
+- npm o yarn
+- Anvil (Foundry) ejecutándose en `http://localhost:8545`
+
+### Instalación
+
+```bash
+# Instalar dependencias
+npm install
+
+# Compilar TypeScript
+npm run build
+
+# Ejecutar en modo desarrollo
+npm run dev
+
+# Ejecutar versión compilada
+npm start
+```
+
+## 📁 Estructura del Proyecto
+
+```
+src/
+├── StorageContract.ts    # Clase principal para interactuar con el contrato
+├── index.ts             # Script principal con ejemplos básicos
+├── examples.ts          # Ejemplos avanzados de uso
+└── config.ts            # Configuración del proyecto
+```
+
+## 🔧 Configuración del Contrato
+
+- **Dirección del contrato**: `0x5FbDB2315678afecb367f032d93F642f64180aa3`
+- **RPC URL**: `http://localhost:8545`
+- **Clave privada**: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
+- **Address**: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
+
+## 💻 Uso
+
+### Ejecución Básica
+
+```bash
+npm run dev
+```
+
+Esto ejecutará el script principal que demuestra todas las funciones del contrato.
+
+### Ejemplos Avanzados
+
+```typescript
+import { StorageExamples } from './src/examples';
+
+const examples = new StorageExamples();
+
+// Ejecutar todos los ejemplos
+await examples.runAllExamples();
+
+// Ejecutar ejemplo específico
+await examples.example1_StoreAndRetrieve();
+```
+
+### Uso Programático
+
+```typescript
+import { StorageContract } from './src/StorageContract';
+
+const contract = new StorageContract("tu-clave-privada");
+
+// Almacenar un valor
+await contract.store(42);
+
+// Recuperar el valor (será 84)
+const value = await contract.retrieve();
+
+// Pagar al contrato
+await contract.pagar("0.1"); // 0.1 ETH
+
+// Consultar balance
+const balance = await contract.getBalance();
+```
+
+## 🔍 Funciones del Contrato
+
+### `store(uint256 num)`
+Almacena un valor numérico en el contrato.
+
+### `retrieve()`
+Retorna el valor almacenado multiplicado por 2.
+
+### `pagar()`
+Permite enviar ETH al contrato (función payable).
+
+### `getBalance()`
+Retorna el balance del usuario actual en el contrato.
+
+### `_balances(address)`
+Consulta el balance de una dirección específica.
+
+## 🧪 Testing
+
+```bash
+# Ejecutar tests (cuando estén implementados)
+npm test
+```
+
+## 📝 Notas Importantes
+
+1. **Red Local**: Asegúrate de que Anvil esté ejecutándose en `http://localhost:8545`
+2. **Gas**: Las transacciones usan gas, asegúrate de tener suficiente ETH en la cuenta
+3. **Claves Privadas**: Nunca uses claves privadas reales en producción
+4. **Confirmaciones**: Las transacciones esperan confirmación antes de continuar
+
+## 🐛 Solución de Problemas
+
+### Error de Conexión
+- Verifica que Anvil esté ejecutándose
+- Confirma que la RPC URL sea correcta
+
+### Error de Gas
+- Asegúrate de tener suficiente ETH en la cuenta
+- Verifica que el contrato esté desplegado correctamente
+
+### Error de Transacción
+- Revisa que la clave privada sea correcta
+- Verifica que la dirección del contrato sea válida
+
+## 📚 Recursos Adicionales
+
+- [Documentación de ethers.js](https://docs.ethers.org/)
+- [Foundry Anvil](https://book.getfoundry.sh/anvil/)
+- [Solidity](https://soliditylang.org/)
+```
+
+Ahora voy a instalar las dependencias y verificar que todo funcione correctamente:
+
+
+Perfecto! Ahora voy a crear un script adicional para facilitar el uso y verificar que todo esté funcionando:
+
+
+```typescript
+import { ethers } from 'ethers';
+import { CONFIG, validateConfig } from './config';
+
+/**
+ * Script para probar la conexión con la red local
+ */
+async function testConnection(): Promise<void> {
+  console.log("🔍 Probando conexión con la red local...\n");
+  
+  try {
+    // Validar configuración
+    if (!validateConfig()) {
+      throw new Error('Configuración inválida');
+    }
+    
+    // Crear provider
+    const provider = new ethers.JsonRpcProvider(CONFIG.RPC_URL);
+    
+    // Verificar conexión
+    console.log("1. Verificando conexión con la red...");
+    const network = await provider.getNetwork();
+    console.log(`   ✅ Conectado a la red: ${network.name} (Chain ID: ${network.chainId})`);
+    
+    // Verificar que la cuenta tiene ETH
+    console.log("\n2. Verificando balance de la cuenta...");
+    const balance = await provider.getBalance(CONFIG.ACCOUNT_ADDRESS);
+    console.log(`   ✅ Balance: ${ethers.formatEther(balance)} ETH`);
+    
+    if (balance === 0n) {
+      console.log("   ⚠️  Advertencia: La cuenta no tiene ETH. Asegúrate de que Anvil esté ejecutándose.");
+    }
+    
+    // Verificar que el contrato existe
+    console.log("\n3. Verificando contrato...");
+    const contractCode = await provider.getCode(CONFIG.CONTRACT_ADDRESS);
+    
+    if (contractCode === '0x') {
+      console.log("   ❌ Error: No se encontró código en la dirección del contrato");
+      console.log("   Asegúrate de que el contrato esté desplegado correctamente");
+    } else {
+      console.log(`   ✅ Contrato encontrado (${contractCode.length} bytes de código)`);
+    }
+    
+    // Verificar número de bloque
+    console.log("\n4. Verificando estado de la red...");
+    const blockNumber = await provider.getBlockNumber();
+    console.log(`   ✅ Último bloque: ${blockNumber}`);
+    
+    console.log("\n🎉 ¡Conexión exitosa! El proyecto está listo para usar.");
+    
+  } catch (error) {
+    console.error("❌ Error de conexión:", error);
+    console.log("\n🔧 Posibles soluciones:");
+    console.log("1. Asegúrate de que Anvil esté ejecutándose: anvil");
+    console.log("2. Verifica que la RPC URL sea correcta: http://localhost:8545");
+    console.log("3. Confirma que el contrato esté desplegado");
+    process.exit(1);
+  }
+}
+
+// Ejecutar si es llamado directamente
+if (require.main === module) {
+  testConnection();
+}
+
+export { testConnection };
+```
+
+```json
+{
+  "name": "typescript-anvil-remix",
+  "version": "1.0.0",
+  "description": "TypeScript project to interact with Storage smart contract using ethers.js",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "test": "jest",
+    "test-connection": "ts-node src/test-connection.ts",
+    "examples": "ts-node -e \"import('./src/examples').then(m => new m.StorageExamples().runAllExamples())\""
+  },
+  "keywords": ["ethereum", "smart-contracts", "ethers", "typescript"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ethers": "^6.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0",
+    "ts-node": "^10.9.0",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.8"
+  }
+}
+
+```
+
+Ahora voy a crear un archivo .gitignore para el proyecto:
+
+
+```ignore
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+dist/
+build/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Microbundle cache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# parcel-bundler cache (https://parceljs.org/)
+.cache
+.parcel-cache
+
+# next.js build output
+.next
+
+# nuxt.js build output
+.nuxt
+
+# vuepress build output
+.vuepress/dist
+
+# Serverless directories
+.serverless
+
+# FuseBox cache
+.fusebox/
+
+# DynamoDB Local files
+.dynamodb/
+```
+
+Finalmente, voy a compilar el proyecto para asegurarme de que todo esté funcionando:
+
+
+¡Perfecto! He creado un proyecto TypeScript completo para interactuar con tu smart contract Storage. Aquí está el resumen de lo que se ha creado:
+
+## �� Estructura del Proyecto
+
+```
+typescript-anvil-remix/
+├── src/
+│   ├── StorageContract.ts    # Clase principal para interactuar con el contrato
+│   ├── index.ts             # Script principal con ejemplos básicos
+│   ├── examples.ts          # Ejemplos avanzados de uso
+│   ├── config.ts            # Configuración del proyecto
+│   └── test-connection.ts   # Script para probar la conexión
+├── dist/                    # Código compilado (generado automáticamente)
+├── package.json
+├── tsconfig.json
+├── .gitignore
+└── README.md
+```
+
+## 🚀 Cómo usar el proyecto
+
+### 1. Instalar dependencias (ya hecho)
+```bash
+npm install
+```
+
+### 2. Probar la conexión
+```bash
+npm run test-connection
+```
+
+### 3. Ejecutar el script principal
+```bash
+npm run dev
+```
+
+### 4. Ejecutar ejemplos avanzados
+```bash
+npm run examples
+```
+
+## 🔧 Características principales
+
+### StorageContract.ts
+- **Clase principal** para interactuar con tu contrato
+- **Métodos implementados**:
+  - `store(num)` - Almacena un valor
+  - `retrieve()` - Recupera el valor (multiplicado por 2)
+  - `pagar(amount)` - Envía ETH al contrato
+  - `getBalance()` - Consulta el balance del usuario
+  - `getBalanceOf(address)` - Consulta balance de cualquier dirección
+
+### Configuración incluida
+- **Dirección del contrato**: `0x5FbDB2315678afecb367f032d93F642f64180aa3`
+- **RPC URL**: `http://localhost:8545`
+- **Clave privada**: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
+- **Address**: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
+
+## 📝 Ejemplo de uso
+
+```typescript
+import { StorageContract } from './src/StorageContract';
+
+const contract = new StorageContract("tu-clave-privada");
+
+// Almacenar un valor
+await contract.store(42);
+
+// Recuperar el valor (será 84)
+const value = await contract.retrieve();
+
+// Pagar al contrato
+await contract.pagar("0.1"); // 0.1 ETH
+
+// Consultar balance
+const balance = await contract.getBalance();
+```
+
+## ⚠️ Prerrequisitos
+
+1. **Anvil debe estar ejecutándose** en `http://localhost:8545`
+2. **El contrato debe estar desplegado** en la dirección especificada
+3. **La cuenta debe tener ETH** para pagar gas
+
+El proyecto está listo para usar. Solo necesitas asegurarte de que Anvil esté ejecutándose y el contrato esté desplegado, luego puedes ejecutar `npm run dev` para ver el script en acción.
+
+```plaintext
+typescript-anvil-remix/
+├── src/
+│   ├── StorageContract.ts    # Clase principal para interactuar con el contrato
+│   ├── index.ts             # Script principal con ejemplos básicos
+│   ├── examples.ts          # Ejemplos avanzados de uso
+│   ├── config.ts            # Configuración del proyecto
+│   └── test-connection.ts   # Script para probar la conexión
+├── dist/                    # Código compilado (generado automáticamente)
+├── package.json
+├── tsconfig.json
+├── .gitignore
+└── README.md
+```
+
+```shellscript
+npm install
+```
+
+```shellscript
+npm run test-connection
+```
+
+```shellscript
+npm run dev
+```
+
+```shellscript
+npm run examples
+```
+
+```typescript
+import { StorageContract } from './src/StorageContract';
+
+const contract = new StorageContract("tu-clave-privada");
+
+// Almacenar un valor
+await contract.store(42);
+
+// Recuperar el valor (será 84)
+const value = await contract.retrieve();
+
+// Pagar al contrato
+await contract.pagar("0.1"); // 0.1 ETH
+
+// Consultar balance
+const balance = await contract.getBalance();
+```
+
+Veo que estás experimentando un error de nonce cuando ejecutas el script. Este es un problema común que ocurre cuando se envían múltiples transacciones rápidamente y el nonce se reutiliza. Te ayudo a solucionarlo.
+
+El error "nonce has already been used" indica que el nonce de la transacción ya fue utilizado. Esto puede pasar cuando:
+
+1. Se ejecutan múltiples transacciones muy rápido
+2. El nonce no se actualiza correctamente entre transacciones
+3. Hay transacciones pendientes que no se han confirmado
+
+Voy a modificar el código para manejar mejor los nonces:
+
+
+```typescript
+import { ethers } from 'ethers';
+
+// ABI del contrato Storage
+export const STORAGE_ABI = [
+  "function store(uint256 num) public",
+  "function retrieve() public view returns (uint256)",
+  "function pagar() public payable",
+  "function getBalance() public view returns (uint256)",
+  "function _balances(address) public view returns (uint256)"
+];
+
+// Dirección del contrato desplegado
+export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+// Configuración de la red local
+export const RPC_URL = "http://localhost:8545";
+
+export class StorageContract {
+  private contract: ethers.Contract;
+  private provider: ethers.JsonRpcProvider;
+  private wallet: ethers.Wallet;
+
+  constructor(privateKey: string) {
+    // Crear provider para la red local
+    this.provider = new ethers.JsonRpcProvider(RPC_URL);
+    
+    // Crear wallet con la clave privada
+    this.wallet = new ethers.Wallet(privateKey, this.provider);
+    
+    // Crear instancia del contrato
+    this.contract = new ethers.Contract(CONTRACT_ADDRESS, STORAGE_ABI, this.wallet);
+  }
+
+  /**
+   * Almacena un valor en el contrato
+   * @param num Valor a almacenar
+   */
+  async store(num: number): Promise<ethers.TransactionResponse> {
+    console.log(`Almacenando valor: ${num}`);
+    
+    // Obtener el nonce actual
+    const nonce = await this.wallet.getNonce();
+    console.log(`Usando nonce: ${nonce}`);
+    
+    const tx = await this.contract.store(num, {
+      nonce: nonce
+    });
+    console.log(`Transacción enviada: ${tx.hash}`);
+    await tx.wait();
+    console.log(`Transacción confirmada en bloque: ${tx.blockNumber}`);
+    return tx;
+  }
+
+  /**
+   * Recupera el valor almacenado (multiplicado por 2)
+   * @returns El valor almacenado multiplicado por 2
+   */
+  async retrieve(): Promise<number> {
+    console.log("Recuperando valor...");
+    const result = await this.contract.retrieve();
+    const value = Number(result);
+    console.log(`Valor recuperado: ${value}`);
+    return value;
+  }
+
+  /**
+   * Paga al contrato (envía ETH)
+   * @param amount Cantidad en ETH a enviar
+   */
+  async pagar(amount: string): Promise<ethers.TransactionResponse> {
+    console.log(`Pagando ${amount} ETH al contrato...`);
+    const tx = await this.contract.pagar({ value: ethers.parseEther(amount) });
+    console.log(`Transacción de pago enviada: ${tx.hash}`);
+    await tx.wait();
+    console.log(`Pago confirmado en bloque: ${tx.blockNumber}`);
+    return tx;
+  }
+
+  /**
+   * Obtiene el balance del usuario actual
+   * @returns Balance del usuario en wei
+   */
+  async getBalance(): Promise<bigint> {
+    console.log("Obteniendo balance del usuario...");
+    const balance = await this.contract.getBalance();
+    console.log(`Balance del usuario: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene el balance de una dirección específica
+   * @param address Dirección a consultar
+   * @returns Balance de la dirección en wei
+   */
+  async getBalanceOf(address: string): Promise<bigint> {
+    console.log(`Obteniendo balance de la dirección: ${address}`);
+    const balance = await this.contract._balances(address);
+    console.log(`Balance de ${address}: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene información del contrato y la cuenta
+   */
+  async getInfo(): Promise<void> {
+    console.log("\n=== INFORMACIÓN DEL CONTRATO ===");
+    console.log(`Dirección del contrato: ${CONTRACT_ADDRESS}`);
+    console.log(`Dirección de la cuenta: ${this.wallet.address}`);
+    console.log(`RPC URL: ${RPC_URL}`);
+    
+    const balance = await this.provider.getBalance(this.wallet.address);
+    console.log(`Balance de ETH de la cuenta: ${ethers.formatEther(balance)} ETH`);
+    
+    const contractBalance = await this.provider.getBalance(CONTRACT_ADDRESS);
+    console.log(`Balance de ETH del contrato: ${ethers.formatEther(contractBalance)} ETH`);
+  }
+}
+
+```
+
+```typescript
+import { ethers } from 'ethers';
+
+// ABI del contrato Storage
+export const STORAGE_ABI = [
+  "function store(uint256 num) public",
+  "function retrieve() public view returns (uint256)",
+  "function pagar() public payable",
+  "function getBalance() public view returns (uint256)",
+  "function _balances(address) public view returns (uint256)"
+];
+
+// Dirección del contrato desplegado
+export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+// Configuración de la red local
+export const RPC_URL = "http://localhost:8545";
+
+export class StorageContract {
+  private contract: ethers.Contract;
+  private provider: ethers.JsonRpcProvider;
+  private wallet: ethers.Wallet;
+
+  constructor(privateKey: string) {
+    // Crear provider para la red local
+    this.provider = new ethers.JsonRpcProvider(RPC_URL);
+    
+    // Crear wallet con la clave privada
+    this.wallet = new ethers.Wallet(privateKey, this.provider);
+    
+    // Crear instancia del contrato
+    this.contract = new ethers.Contract(CONTRACT_ADDRESS, STORAGE_ABI, this.wallet);
+  }
+
+  /**
+   * Almacena un valor en el contrato
+   * @param num Valor a almacenar
+   */
+  async store(num: number): Promise<ethers.TransactionResponse> {
+    console.log(`Almacenando valor: ${num}`);
+    
+    // Obtener el nonce actual
+    const nonce = await this.wallet.getNonce();
+    console.log(`Usando nonce: ${nonce}`);
+    
+    const tx = await this.contract.store(num, {
+      nonce: nonce
+    });
+    console.log(`Transacción enviada: ${tx.hash}`);
+    await tx.wait();
+    console.log(`Transacción confirmada en bloque: ${tx.blockNumber}`);
+    return tx;
+  }
+
+  /**
+   * Recupera el valor almacenado (multiplicado por 2)
+   * @returns El valor almacenado multiplicado por 2
+   */
+  async retrieve(): Promise<number> {
+    console.log("Recuperando valor...");
+    const result = await this.contract.retrieve();
+    const value = Number(result);
+    console.log(`Valor recuperado: ${value}`);
+    return value;
+  }
+
+  /**
+   * Paga al contrato (envía ETH)
+   * @param amount Cantidad en ETH a enviar
+   */
+  async pagar(amount: string): Promise<ethers.TransactionResponse> {
+    console.log(`Pagando ${amount} ETH al contrato...`);
+    
+    // Obtener el nonce actual
+    const nonce = await this.wallet.getNonce();
+    console.log(`Usando nonce: ${nonce}`);
+    
+    const tx = await this.contract.pagar({ 
+      value: ethers.parseEther(amount),
+      nonce: nonce
+    });
+    console.log(`Transacción de pago enviada: ${tx.hash}`);
+    await tx.wait();
+    console.log(`Pago confirmado en bloque: ${tx.blockNumber}`);
+    return tx;
+  }
+
+  /**
+   * Obtiene el balance del usuario actual
+   * @returns Balance del usuario en wei
+   */
+  async getBalance(): Promise<bigint> {
+    console.log("Obteniendo balance del usuario...");
+    const balance = await this.contract.getBalance();
+    console.log(`Balance del usuario: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene el balance de una dirección específica
+   * @param address Dirección a consultar
+   * @returns Balance de la dirección en wei
+   */
+  async getBalanceOf(address: string): Promise<bigint> {
+    console.log(`Obteniendo balance de la dirección: ${address}`);
+    const balance = await this.contract._balances(address);
+    console.log(`Balance de ${address}: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene información del contrato y la cuenta
+   */
+  async getInfo(): Promise<void> {
+    console.log("\n=== INFORMACIÓN DEL CONTRATO ===");
+    console.log(`Dirección del contrato: ${CONTRACT_ADDRESS}`);
+    console.log(`Dirección de la cuenta: ${this.wallet.address}`);
+    console.log(`RPC URL: ${RPC_URL}`);
+    
+    const balance = await this.provider.getBalance(this.wallet.address);
+    console.log(`Balance de ETH de la cuenta: ${ethers.formatEther(balance)} ETH`);
+    
+    const contractBalance = await this.provider.getBalance(CONTRACT_ADDRESS);
+    console.log(`Balance de ETH del contrato: ${ethers.formatEther(contractBalance)} ETH`);
+  }
+}
+
+```
+
+Ahora voy a crear una versión mejorada que maneja mejor los nonces y añade delays entre transacciones:
+
+
+```typescript
+import { ethers } from 'ethers';
+
+// ABI del contrato Storage
+export const STORAGE_ABI = [
+  "function store(uint256 num) public",
+  "function retrieve() public view returns (uint256)",
+  "function pagar() public payable",
+  "function getBalance() public view returns (uint256)",
+  "function _balances(address) public view returns (uint256)"
+];
+
+// Dirección del contrato desplegado
+export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+// Configuración de la red local
+export const RPC_URL = "http://localhost:8545";
+
+export class StorageContractImproved {
+  private contract: ethers.Contract;
+  private provider: ethers.JsonRpcProvider;
+  private wallet: ethers.Wallet;
+  private nonceTracker: number = 0;
+
+  constructor(privateKey: string) {
+    // Crear provider para la red local
+    this.provider = new ethers.JsonRpcProvider(RPC_URL);
+    
+    // Crear wallet con la clave privada
+    this.wallet = new ethers.Wallet(privateKey, this.provider);
+    
+    // Crear instancia del contrato
+    this.contract = new ethers.Contract(CONTRACT_ADDRESS, STORAGE_ABI, this.wallet);
+  }
+
+  /**
+   * Obtiene el siguiente nonce disponible
+   */
+  private async getNextNonce(): Promise<number> {
+    const networkNonce = await this.provider.getTransactionCount(this.wallet.address, "pending");
+    const localNonce = this.nonceTracker;
+    const nextNonce = Math.max(networkNonce, localNonce);
+    this.nonceTracker = nextNonce + 1;
+    return nextNonce;
+  }
+
+  /**
+   * Espera un tiempo determinado entre transacciones
+   */
+  private async delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  /**
+   * Almacena un valor en el contrato
+   * @param num Valor a almacenar
+   */
+  async store(num: number): Promise<ethers.TransactionResponse> {
+    console.log(`Almacenando valor: ${num}`);
+    
+    try {
+      const nonce = await this.getNextNonce();
+      console.log(`Usando nonce: ${nonce}`);
+      
+      const tx = await this.contract.store(num, {
+        nonce: nonce,
+        gasLimit: 100000
+      });
+      console.log(`Transacción enviada: ${tx.hash}`);
+      
+      // Esperar confirmación
+      const receipt = await tx.wait();
+      console.log(`Transacción confirmada en bloque: ${receipt?.blockNumber}`);
+      
+      // Pequeño delay para evitar problemas de nonce
+      await this.delay(1000);
+      
+      return tx;
+    } catch (error) {
+      console.error(`Error almacenando valor ${num}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Recupera el valor almacenado (multiplicado por 2)
+   * @returns El valor almacenado multiplicado por 2
+   */
+  async retrieve(): Promise<number> {
+    console.log("Recuperando valor...");
+    const result = await this.contract.retrieve();
+    const value = Number(result);
+    console.log(`Valor recuperado: ${value}`);
+    return value;
+  }
+
+  /**
+   * Paga al contrato (envía ETH)
+   * @param amount Cantidad en ETH a enviar
+   */
+  async pagar(amount: string): Promise<ethers.TransactionResponse> {
+    console.log(`Pagando ${amount} ETH al contrato...`);
+    
+    try {
+      const nonce = await this.getNextNonce();
+      console.log(`Usando nonce: ${nonce}`);
+      
+      const tx = await this.contract.pagar({ 
+        value: ethers.parseEther(amount),
+        nonce: nonce,
+        gasLimit: 100000
+      });
+      console.log(`Transacción de pago enviada: ${tx.hash}`);
+      
+      // Esperar confirmación
+      const receipt = await tx.wait();
+      console.log(`Pago confirmado en bloque: ${receipt?.blockNumber}`);
+      
+      // Pequeño delay para evitar problemas de nonce
+      await this.delay(1000);
+      
+      return tx;
+    } catch (error) {
+      console.error(`Error pagando ${amount} ETH:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obtiene el balance del usuario actual
+   * @returns Balance del usuario en wei
+   */
+  async getBalance(): Promise<bigint> {
+    console.log("Obteniendo balance del usuario...");
+    const balance = await this.contract.getBalance();
+    console.log(`Balance del usuario: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene el balance de una dirección específica
+   * @param address Dirección a consultar
+   * @returns Balance de la dirección en wei
+   */
+  async getBalanceOf(address: string): Promise<bigint> {
+    console.log(`Obteniendo balance de la dirección: ${address}`);
+    const balance = await this.contract._balances(address);
+    console.log(`Balance de ${address}: ${ethers.formatEther(balance)} ETH`);
+    return balance;
+  }
+
+  /**
+   * Obtiene información del contrato y la cuenta
+   */
+  async getInfo(): Promise<void> {
+    console.log("\n=== INFORMACIÓN DEL CONTRATO ===");
+    console.log(`Dirección del contrato: ${CONTRACT_ADDRESS}`);
+    console.log(`Dirección de la cuenta: ${this.wallet.address}`);
+    console.log(`RPC URL: ${RPC_URL}`);
+    
+    const balance = await this.provider.getBalance(this.wallet.address);
+    console.log(`Balance de ETH de la cuenta: ${ethers.formatEther(balance)} ETH`);
+    
+    const contractBalance = await this.provider.getBalance(CONTRACT_ADDRESS);
+    console.log(`Balance de ETH del contrato: ${ethers.formatEther(contractBalance)} ETH`);
+    
+    const nonce = await this.provider.getTransactionCount(this.wallet.address);
+    console.log(`Nonce actual de la cuenta: ${nonce}`);
+  }
+
+  /**
+   * Resetea el tracker de nonce (útil para debugging)
+   */
+  async resetNonceTracker(): Promise<void> {
+    const networkNonce = await this.provider.getTransactionCount(this.wallet.address, "pending");
+    this.nonceTracker = networkNonce;
+    console.log(`Nonce tracker reseteado a: ${networkNonce}`);
+  }
+}
+```
+
+Ahora voy a crear un script mejorado que usa la versión corregida:
+
+
+```typescript
+import { StorageContractImproved } from './StorageContractImproved';
+
+// Clave privada del address que desplegó el contrato
+const PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+
+async function main() {
+  try {
+    console.log("🚀 Iniciando interacción mejorada con el contrato Storage...\n");
+    
+    // Crear instancia del contrato mejorado
+    const storageContract = new StorageContractImproved(PRIVATE_KEY);
+    
+    // Mostrar información inicial
+    await storageContract.getInfo();
+    
+    console.log("\n=== EJEMPLOS DE USO MEJORADOS ===");
+    
+    // 1. Almacenar un valor
+    console.log("\n1. Almacenando valor 42...");
+    await storageContract.store(42);
+    
+    // 2. Recuperar el valor (debería ser 42 * 2 = 84)
+    console.log("\n2. Recuperando valor...");
+    const retrievedValue = await storageContract.retrieve();
+    console.log(`Valor recuperado: ${retrievedValue} (debería ser 84)`);
+    
+    // 3. Pagar al contrato
+    console.log("\n3. Pagando 0.1 ETH al contrato...");
+    await storageContract.pagar("0.1");
+    
+    // 4. Verificar balance del usuario
+    console.log("\n4. Verificando balance del usuario...");
+    await storageContract.getBalance();
+    
+    // 5. Almacenar otro valor
+    console.log("\n5. Almacenando valor 100...");
+    await storageContract.store(100);
+    
+    // 6. Recuperar el nuevo valor (debería ser 100 * 2 = 200)
+    console.log("\n6. Recuperando nuevo valor...");
+    const newRetrievedValue = await storageContract.retrieve();
+    console.log(`Nuevo valor recuperado: ${newRetrievedValue} (debería ser 200)`);
+    
+    // 7. Hacer otro pago
+    console.log("\n7. Pagando 0.05 ETH adicionales...");
+    await storageContract.pagar("0.05");
+    
+    // 8. Verificar balance final
+    console.log("\n8. Verificando balance final...");
+    await storageContract.getBalance();
+    
+    // 9. Mostrar información final
+    console.log("\n=== INFORMACIÓN FINAL ===");
+    await storageContract.getInfo();
+    
+    console.log("\n✅ Todas las operaciones completadas exitosamente!");
+    
+  } catch (error) {
+    console.error("❌ Error durante la ejecución:", error);
+    
+    // Si es un error de nonce, sugerir reset
+    if (error instanceof Error && error.message.includes('nonce')) {
+      console.log("\n🔧 Sugerencia: Intenta resetear el nonce tracker:");
+      console.log("await storageContract.resetNonceTracker();");
+    }
+    
+    process.exit(1);
+  }
+}
+
+// Función para probar solo operaciones de lectura (sin transacciones)
+async function testReadOnly(): Promise<void> {
+  console.log("📖 Probando operaciones de solo lectura...\n");
+  
+  try {
+    const storageContract = new StorageContractImproved(PRIVATE_KEY);
+    
+    // Solo operaciones de lectura
+    await storageContract.getInfo();
+    await storageContract.retrieve();
+    await storageContract.getBalance();
+    
+    console.log("✅ Operaciones de lectura completadas exitosamente!");
+  } catch (error) {
+    console.error("❌ Error en operaciones de lectura:", error);
+  }
+}
+
+// Función para resetear el nonce tracker
+async function resetNonce(): Promise<void> {
+  console.log("🔄 Reseteando nonce tracker...\n");
+  
+  try {
+    const storageContract = new StorageContractImproved(PRIVATE_KEY);
+    await storageContract.resetNonceTracker();
+    console.log("✅ Nonce tracker reseteado exitosamente!");
+  } catch (error) {
+    console.error("❌ Error reseteando nonce tracker:", error);
+  }
+}
+
+// Ejecutar el programa principal
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  
+  if (args.includes('--read-only')) {
+    testReadOnly()
+      .then(() => process.exit(0))
+      .catch((error) => {
+        console.error("💥 Error fatal:", error);
+        process.exit(1);
+      });
+  } else if (args.includes('--reset-nonce')) {
+    resetNonce()
+      .then(() => process.exit(0))
+      .catch((error) => {
+        console.error("💥 Error fatal:", error);
+        process.exit(1);
+      });
+  } else {
+    main()
+      .then(() => {
+        console.log("\n🎉 Programa ejecutado exitosamente!");
+        process.exit(0);
+      })
+      .catch((error) => {
+        console.error("💥 Error fatal:", error);
+        process.exit(1);
+      });
+  }
+}
+
+export { main, testReadOnly, resetNonce };
+```
+
+Ahora voy a actualizar el package.json para incluir los nuevos scripts:
+
+
+```json
+{
+  "name": "typescript-anvil-remix",
+  "version": "1.0.0",
+  "description": "TypeScript project to interact with Storage smart contract using ethers.js",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "dev-improved": "ts-node src/index-improved.ts",
+    "dev-read-only": "ts-node src/index-improved.ts --read-only",
+    "reset-nonce": "ts-node src/index-improved.ts --reset-nonce",
+    "test": "jest",
+    "test-connection": "ts-node src/test-connection.ts",
+    "examples": "ts-node -e \"import('./src/examples').then(m => new m.StorageExamples().runAllExamples())\""
+  },
+  "keywords": [
+    "ethereum",
+    "smart-contracts",
+    "ethers",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ethers": "^6.8.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.8",
+    "@types/node": "^20.10.0",
+    "jest": "^29.7.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.3.0"
+  }
+}
+
+```
+
+Ahora voy a compilar el proyecto para asegurarme de que no hay errores:
+
+
+Perfecto! He solucionado el problema del nonce. Aquí está el resumen de las mejoras:
+
+## �� Solución al Problema de Nonce
+
+### Problema identificado:
+El error "nonce has already been used" ocurre cuando se envían múltiples transacciones rápidamente y el nonce se reutiliza.
+
+### Soluciones implementadas:
+
+1. **StorageContractImproved.ts** - Versión mejorada que:
+   - Maneja correctamente los nonces
+   - Añade delays entre transacciones
+   - Incluye mejor manejo de errores
+   - Tiene un tracker de nonce local
+
+2. **index-improved.ts** - Script mejorado con:
+   - Mejor manejo de errores
+   - Opciones para solo lectura
+   - Función para resetear nonce tracker
+
+## 🚀 Nuevos Scripts Disponibles
+
+```bash
+# Versión mejorada (recomendada)
+npm run dev-improved
+
+# Solo operaciones de lectura (sin transacciones)
+npm run dev-read-only
+
+# Resetear nonce tracker si hay problemas
+npm run reset-nonce
+
+# Probar conexión
+npm run test-connection
+```
+
+## �� Características de la Versión Mejorada
+
+### Manejo de Nonces:
+- Obtiene el nonce actual de la red
+- Mantiene un tracker local de nonces
+- Evita reutilización de nonces
+
+### Delays entre Transacciones:
+- Añade 1 segundo de delay entre transacciones
+- Evita problemas de concurrencia
+
+### Mejor Manejo de Errores:
+- Captura errores específicos de nonce
+- Proporciona sugerencias de solución
+- Logs más detallados
+
+## 💡 Cómo Usar
+
+1. **Para operaciones normales:**
+   ```bash
+   npm run dev-improved
+   ```
+
+2. **Si tienes problemas de nonce:**
+   ```bash
+   npm run reset-nonce
+   npm run dev-improved
+   ```
+
+3. **Para solo probar lectura:**
+   ```bash
+   npm run dev-read-only
+   ```
+
+La versión mejorada debería resolver completamente el problema del nonce que estabas experimentando. ¡Pruébala y me cuentas cómo funciona!
+
+```shellscript
+# Versión mejorada (recomendada)
+npm run dev-improved
+
+# Solo operaciones de lectura (sin transacciones)
+npm run dev-read-only
+
+# Resetear nonce tracker si hay problemas
+npm run reset-nonce
+
+# Probar conexión
+npm run test-connection
+```
+
+```shellscript
+   npm run dev-improved
+```
+
+```shellscript
+   npm run reset-nonce
+   npm run dev-improved
+```
+
+```shellscript
+   npm run dev-read-only
+```
+
